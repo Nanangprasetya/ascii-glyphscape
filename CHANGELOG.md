@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The light theme's default accent is blue (`#007acc`) instead of pink, matching the dark theme's
+  cyan. It colours Orca's buttons, links, tab indicator and sidebar tint, and the glow of the motion
+  effects. Existing renders are refreshed once so the new colour shows up without touching anything.
+- The accent setting now says which colour an empty value gives.
+
 ## [1.1.0] - 2026-11-26
 
 ### Removed

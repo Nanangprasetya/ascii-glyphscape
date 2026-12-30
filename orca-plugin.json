@@ -325,7 +325,7 @@
         "type": "string",
         "default": "",
         "maxLength": 7,
-        "placeholder": "Empty: the style’s own"
+        "placeholder": "Empty: cyan in Dark, blue in Light"
       },
       {
         "key": "vignette",

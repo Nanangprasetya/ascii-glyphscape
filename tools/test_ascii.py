@@ -56,6 +56,9 @@ SAMPLE = make_picture(os.path.join(_PICTURES, 'picture.jpg'))
 HAVE_FFMPEG = bool(enc.find_ffmpeg() and enc.ffmpeg_has_x264(enc.find_ffmpeg()))
 
 
+PAGE_LIGHT_ACCENT = (255, 50, 95)
+
+
 class GoldenPort(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -70,7 +73,7 @@ class GoldenPort(unittest.TestCase):
             cfg, cell = case['cfg'], case['cell']
             look = core.Look(style=cfg['style'], mode=cfg['mode'], mask=cfg['mask'],
                              chars=self.data['charsets'][cfg['charset']], noise=cfg['noise'],
-                             gw=case['gw'], gh=case['gh'])
+                             gw=case['gw'], gh=case['gh'], accent=PAGE_LIGHT_ACCENT if cfg['mode'] == 'light' else None)
             ch, col, size = core.cell_style(look, cell['x'], cell['y'], cell['r'], cell['g'], cell['b'],
                                             cell['L'], cell['m'], cell['n'], case['h'])
             with self.subTest(cfg=cfg, h=case['h']):

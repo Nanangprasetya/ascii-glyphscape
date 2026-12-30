@@ -8,17 +8,19 @@ import os
 import random
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 import ascii_anim as anim
 import ascii_cli as cli
@@ -164,6 +166,70 @@ class Raster(unittest.TestCase):
         self.assertLess(out.getpixel((100, 0))[0], 120)
         self.assertEqual(out.getpixel((100, 50)), (200, 200, 200))
         self.assertIs(ras.Shade((200, 100), False, 0).apply(frame), frame)
+
+
+def thin_copy(font: bytes) -> bytes:
+    for codec in ('utf-16-be', 'ascii'):
+        font = font.replace('Bold'.encode(codec), 'Thin'.encode(codec))
+    return font
+
+
+def collection(*fonts: bytes) -> bytes:
+    start = 12 + 4 * len(fonts)
+    offsets, body = [], b''
+    for font in fonts:
+        base = start + len(body)
+        offsets.append(base)
+        moved = bytearray(font)
+        for i in range(struct.unpack_from('>H', font, 4)[0]):
+            at = 12 + 16 * i + 8
+            struct.pack_into('>I', moved, at, struct.unpack_from('>I', font, at)[0] + base)
+        body += bytes(moved) + b'\0' * (-len(moved) % 4)
+    return b'ttcf' + struct.pack(f'>HHI{len(fonts)}I', 1, 0, len(fonts), *offsets) + body
+
+
+class FontsWithoutFontconfig(unittest.TestCase):
+    def setUp(self):
+        with open(ras.find_font('', core.CHARSETS['ascii']), 'rb') as file:
+            self.bold = file.read()
+        self.family, style = ImageFont.truetype(io.BytesIO(self.bold), 12).getname()
+        if style != 'Bold':
+            self.skipTest('needs a bold monospace font')
+        self.dir = tempfile.mkdtemp(prefix='ascii-fonts-')
+        self.addCleanup(shutil.rmtree, self.dir)
+        patch = mock.patch.object(ras.shutil, 'which', return_value=None)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def write(self, name, data):
+        path = os.path.join(self.dir, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as file:
+            file.write(data)
+        return path
+
+    def test_a_stock_mac_has_a_default_font(self):
+        menlo = '/System/Library/Fonts/Menlo.ttc'
+        with mock.patch.object(ras.os.path, 'isfile', lambda path: path == menlo):
+            self.assertEqual(ras.find_font('', core.CHARSETS['ascii']), menlo)
+
+    def test_a_family_name_finds_its_bold_file(self):
+        self.write('a.ttf', thin_copy(self.bold))
+        bold = self.write('sub/b.ttf', self.bold)
+        self.write('c.ttf', b'not a font')
+        with mock.patch.object(ras, 'FONT_DIRS', (self.dir,)):
+            self.assertEqual(ras.find_font(self.family.upper(), core.CHARSETS['ascii']), bold)
+            self.assertNotIn(self.dir, ras.find_font('No Such Family', core.CHARSETS['ascii']))
+
+    def test_a_collection_draws_its_bold_face(self):
+        path = self.write('faces.ttc', collection(thin_copy(self.bold), self.bold))
+        self.assertEqual(ImageFont.truetype(path, 12).getname()[1], 'Thin')
+        self.assertEqual(ras.Atlas(path, 12, 'ab').font.getname(), (self.family, 'Bold'))
+        self.assertEqual(glyphs._font(path, 12).getname(), (self.family, 'Bold'))
+
+    def test_a_collection_without_a_bold_face_draws_its_first(self):
+        path = self.write('thin.ttc', collection(thin_copy(self.bold)))
+        self.assertEqual(ras.Atlas(path, 12, 'ab').font.getname(), (self.family, 'Thin'))
 
 
 class Encode(unittest.TestCase):

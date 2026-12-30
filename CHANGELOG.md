@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   effects. Existing renders are refreshed once so the new colour shows up without touching anything.
 - The accent setting now says which colour an empty value gives.
 
+### Fixed
+
+- macOS: rendering no longer stops with "No monospace font was found". Menlo, which comes with macOS,
+  is the default font there, and a family name in the font setting is looked up in the macOS font
+  folders when `fc-match` is not installed
+  ([#1](https://github.com/Nanangprasetya/ascii-glyphscape/issues/1)).
+- A font collection (`.ttc`) is drawn with its bold face when it has one, instead of its first face.
+
 ## [1.1.0] - 2026-11-26
 
 ### Removed

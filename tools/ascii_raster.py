@@ -18,11 +18,33 @@ FONT_FALLBACKS = (
     '/usr/share/fonts/dejavu/DejaVuSansMono-Bold.ttf',
     '/usr/share/fonts/liberation/LiberationMono-Bold.ttf',
     '/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf',
+    '/System/Library/Fonts/Menlo.ttc',
+    '/System/Library/Fonts/SFNSMono.ttf',
+    '/System/Library/Fonts/Monaco.ttf',
 )
+FONT_DIRS = ('~/Library/Fonts', '/Library/Fonts', '/System/Library/Fonts')
 
 
 class RenderError(Exception):
     pass
+
+
+def font_by_name(name: str) -> str | None:
+    """Look a family up in the macOS font folders, for systems without fc-match."""
+    found = {}
+    for folder in FONT_DIRS:
+        for root, _, files in os.walk(os.path.expanduser(folder)):
+            for file in sorted(files):
+                if not file.lower().endswith(('.ttf', '.otf', '.ttc', '.otc')):
+                    continue
+                path = os.path.join(root, file)
+                try:
+                    family, style = ImageFont.truetype(path, 12).getname()
+                except OSError:
+                    continue
+                if (family or '').lower() == name.lower():
+                    found.setdefault(style, path)
+    return found.get('Bold') or found.get('Regular') or next(iter(found.values()), None)
 
 
 def find_font(setting: str, chars: str) -> str:
@@ -44,10 +66,13 @@ def find_font(setting: str, chars: str) -> str:
             path = out.stdout.strip()
             if out.returncode == 0 and path and os.path.isfile(path):
                 return path
+    named = font_by_name(setting) if setting else None
+    if named:
+        return named
     for path in FONT_FALLBACKS:
         if os.path.isfile(path):
             return path
-    raise RenderError('No monospace font was found. Install DejaVu Sans Mono or Noto Sans Mono, or set ASCII Glyphscape > Font.')
+    raise RenderError('No monospace font was found. Install DejaVu Sans Mono or Noto Sans Mono, or set Style: font to the full path of a font file.')
 
 
 class Atlas:
@@ -57,7 +82,7 @@ class Atlas:
         self.drawer = drawer
         size = max(3.0, cell * 1.25)
         try:
-            self.font = ImageFont.truetype(font_path, size)
+            self.font = ImageFont.truetype(font_path, size, index=glyphs.bold_index(font_path))
         except OSError as error:
             raise RenderError(f'The font {font_path} could not be loaded: {error}') from error
         unique = []

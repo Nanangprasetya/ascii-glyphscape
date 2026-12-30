@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -49,7 +49,7 @@ describe('installing the pack', () => {
       calls.push(args)
       return answer({ ok: true, result: { pluginKey: PACK_KEY, contentHash: 'abc' } })
     }
-    assert.deepEqual(await installPack('/p', { cli: 'cli.js', run }), { ok: true, status: 'updated', contentHash: 'abc', message: '' })
+    assert.deepEqual(await installPack('/p', { cli: ['orca'], run }), { ok: true, status: 'updated', contentHash: 'abc', message: '' })
     assert.deepEqual(calls, [['plugin', 'update', PACK_KEY]])
   })
 
@@ -60,16 +60,48 @@ describe('installing the pack', () => {
       if (args[1] === 'update') return answer({ ok: false, error: { code: 'plugin_not_found', message: 'not installed' } })
       return answer({ ok: true, result: { contentHash: 'def' } })
     }
-    assert.equal((await installPack('/p', { cli: 'cli.js', run })).status, 'installed')
+    assert.equal((await installPack('/p', { cli: ['orca'], run })).status, 'installed')
     assert.deepEqual(calls, [['plugin', 'update', PACK_KEY], ['plugin', 'install', '/p']])
     calls.length = 0
-    await installPack('/q', { cli: 'cli.js', run, moved: true })
+    await installPack('/q', { cli: ['orca'], run, moved: true })
     assert.deepEqual(calls, [['plugin', 'uninstall', PACK_KEY], ['plugin', 'install', '/q']])
   })
 
   it('reports what Orca said when it fails', async () => {
     const run = async () => answer({ ok: false, error: { code: 'invalid_plugin', message: 'bad manifest' } })
-    assert.deepEqual(await installPack('/p', { cli: 'cli.js', run }), { ok: false, message: 'bad manifest' })
-    assert.match((await installPack('/p', { execPath: '/nowhere/orca' })).message, /command line was not found/)
+    assert.deepEqual(await installPack('/p', { cli: ['orca'], run }), { ok: false, message: 'bad manifest' })
+    assert.match((await installPack('/p', { env: {}, execPath: '/nowhere/orca' })).message, /command line was not found/)
+  })
+
+  const CLI = `#!/usr/bin/env node
+console.log(JSON.stringify({ ok: true, result: { contentHash: process.argv.slice(2).join(' '), status: process.env.ELECTRON_RUN_AS_NODE ?? 'plain' } }))
+`
+
+  it('runs the command Orca names for its workers', async () => {
+    const { dir, cleanup } = await tempDir()
+    try {
+      const command = join(dir, 'orca')
+      writeFileSync(command, CLI, { mode: 0o755 })
+      const runtime = join(dir, 'resources/runtime/bun-aot/orca-runtime')
+      const result = await installPack('/p', { env: { ORCA_CLI_COMMAND: command }, execPath: runtime })
+      assert.deepEqual(result, { ok: true, status: 'plain', contentHash: `plugin update ${PACK_KEY} --json`, message: '' })
+    } finally {
+      await cleanup()
+    }
+  })
+
+  it('runs the script next to an older Orca that names no command', async () => {
+    const { dir, cleanup } = await tempDir()
+    try {
+      const entry = join(dir, 'resources/app.asar.unpacked/out/cli/index.js')
+      mkdirSync(dirname(entry), { recursive: true })
+      writeFileSync(entry, CLI)
+      const execPath = join(dir, 'orca-ide')
+      symlinkSync(process.execPath, execPath)
+      const result = await installPack('/p', { env: {}, execPath })
+      assert.deepEqual(result, { ok: true, status: '1', contentHash: `plugin update ${PACK_KEY} --json`, message: '' })
+    } finally {
+      await cleanup()
+    }
   })
 })

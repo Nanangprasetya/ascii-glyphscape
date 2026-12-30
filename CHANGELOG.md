@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The rendered themes reach Orca again, and "Open editor" opens its tab again, on Orca 1.4.324 and
+  newer. Orca 1.4.307 changed the program that runs plugin workers, so the plugin no longer found
+  Orca's command line. It now runs the command that Orca names in `ORCA_CLI_COMMAND`. On Orca
+  1.4.307 to 1.4.323, which name no command, the message asks you to update Orca.
+
 ## [1.1.1] - 2026-12-31
 
 ### Changed

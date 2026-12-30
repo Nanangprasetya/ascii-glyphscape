@@ -47,7 +47,7 @@ function setup(t, { settings = {}, cli = [] } = {}) {
         },
         dispose() {}
       }),
-      findOrcaCli: async () => '/orca/cli.js',
+      findOrcaCli: async () => ['/orca/orca'],
       runOrcaCli: async (args) => {
         cliCalls.push(args)
         const answer = cli.shift() ?? { ok: true, result: {} }

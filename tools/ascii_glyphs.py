@@ -173,8 +173,22 @@ def streak_tile(cell: int, axis: int, k: int) -> Image.Image:
 
 
 @lru_cache(maxsize=16)
+def bold_index(path: str) -> int:
+    """Where the bold face sits in a font collection, which opens at its first face by default."""
+    if not path.lower().endswith(('.ttc', '.otc')):
+        return 0
+    for index in range(64):
+        try:
+            if ImageFont.truetype(path, 12, index=index).getname()[1] == 'Bold':
+                return index
+        except OSError:
+            break
+    return 0
+
+
+@lru_cache(maxsize=16)
 def _font(path: str, size: int):
-    return ImageFont.truetype(path, size)
+    return ImageFont.truetype(path, size, index=bold_index(path))
 
 
 @lru_cache(maxsize=512)

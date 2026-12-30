@@ -21,7 +21,7 @@ BGS = {
     'mesh': {'dark': (4, 6, 14), 'light': (240, 243, 250)},
 }
 ACC_D = (120, 240, 255)
-ACC_L = (255, 50, 95)
+ACC_L = (0, 122, 204)
 BLUE_DARK_HOT = (200, 255, 255)
 DARK_DARK_ADD = (60, 230, 255)
 MESH_DARK_ADD = (120, 200, 255)

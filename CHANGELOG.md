@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-31
+
+### Changed
+
+- The light theme's default accent is blue (`#007acc`) instead of pink, matching the dark theme's
+  cyan. It colours Orca's buttons, links, tab indicator and sidebar tint, and the glow of the motion
+  effects. Existing renders are refreshed once so the new colour shows up without touching anything.
+- The accent setting now says which colour an empty value gives.
+
+### Fixed
+
+- macOS: rendering no longer stops with "No monospace font was found". Menlo, which comes with macOS,
+  is the default font there, and a family name in the font setting is looked up in the macOS font
+  folders when `fc-match` is not installed
+  ([#1](https://github.com/Nanangprasetya/ascii-glyphscape/issues/1)).
+- A font collection (`.ttc`) is drawn with its bold face when it has one, instead of its first face.
+
 ## [1.1.0] - 2026-11-26
 
 ### Removed
@@ -53,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   license.
 - Node and Python test suites.
 
-[Unreleased]: https://github.com/Nanangprasetya/ascii-glyphscape/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Nanangprasetya/ascii-glyphscape/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/Nanangprasetya/ascii-glyphscape/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Nanangprasetya/ascii-glyphscape/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Nanangprasetya/ascii-glyphscape/releases/tag/v1.0.0
